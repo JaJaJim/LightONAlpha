@@ -39,7 +39,6 @@
             android:name="io.github.JaJaJim.lightonalpha.XcadeyLightExtensionService"
             android:exported="true"
             android:label="LightONAlpha"
-            android:permission="com.xcadey.bike_computer.permission.BIND_XCADEY_EXTENSION"
             tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="com.xcadey.sdk.action.EXTENSION" />
