@@ -6,6 +6,35 @@ import android.content.Intent
 import android.os.IBinder
 import android.widget.RemoteViews
 
+enum class SensorType {
+    HEART_RATE,
+    POWER,
+    SPEED,
+    CADENCE,
+    SPEED_AND_CADENCE,
+    LIGHT,
+    RADAR,
+    SHIFTING
+}
+
+class SensorDevice(
+    val id: String,
+    val name: String,
+    val type: SensorType,
+    val macAddress: String? = null,
+    val antId: Int? = null
+)
+
+interface SensorScanCallback {
+    fun onDeviceDiscovered(device: SensorDevice)
+}
+
+interface SensorConnectionCallback {
+    fun onConnected(device: SensorDevice)
+    fun onDisconnected(device: SensorDevice)
+    fun onError(error: String)
+}
+
 abstract class XcadeyExtension : Service() {
 
     abstract fun extensionId(): String
@@ -17,6 +46,10 @@ abstract class XcadeyExtension : Service() {
     ): FieldValue? = null
 
     open fun startFieldValues(streamId: String, emitter: StreamEmitter): Runnable? = null
+
+    open fun startScan(type: SensorType, callback: SensorScanCallback): Runnable? = null
+
+    open fun connectDevice(device: SensorDevice, callback: SensorConnectionCallback): Runnable? = null
 
     override fun onBind(intent: Intent?): IBinder? {
         return null

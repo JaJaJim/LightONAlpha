@@ -11,6 +11,10 @@ import com.xcadey.sdk.NumericFieldConfig
 import com.xcadey.sdk.RadioStatus
 import com.xcadey.sdk.RideMetrics
 import com.xcadey.sdk.RideState
+import com.xcadey.sdk.SensorConnectionCallback
+import com.xcadey.sdk.SensorDevice
+import com.xcadey.sdk.SensorScanCallback
+import com.xcadey.sdk.SensorType
 import com.xcadey.sdk.XcadeyExtension
 import com.xcadey.sdk.XcadeySystem
 import io.github.JaJaJim.lightonalpha.data.PreferencesRepository
@@ -99,6 +103,44 @@ class XcadeyLightExtensionService : XcadeyExtension() {
                     }
                 }
             }
+        }
+    }
+
+    override fun startScan(
+        type: SensorType,
+        callback: SensorScanCallback
+    ): Runnable? {
+        if (type == SensorType.LIGHT || type == SensorType.RADAR) {
+            serviceScope.launch {
+                val mac = repository.macAddress.first()
+                val name = repository.displayName.first()
+                if (mac.isNotBlank()) {
+                    val device = SensorDevice(
+                        id = mac,
+                        name = name,
+                        type = SensorType.LIGHT,
+                        macAddress = mac
+                    )
+                    callback.onDeviceDiscovered(device)
+                    Timber.i("$TAG: Emitted logical sensor device to Alpha host scan: $name ($mac)")
+                }
+            }
+        }
+        return Runnable { Timber.d("$TAG: Stopped sensor scan") }
+    }
+
+    override fun connectDevice(
+        device: SensorDevice,
+        callback: SensorConnectionCallback
+    ): Runnable? {
+        serviceScope.launch {
+            Timber.i("$TAG: Connecting logical sensor device ${device.name} (${device.macAddress})...")
+            lightHub.toggleAllLights()
+            callback.onConnected(device)
+        }
+        return Runnable {
+            callback.onDisconnected(device)
+            Timber.d("$TAG: Disconnected logical sensor device ${device.name}")
         }
     }
 
