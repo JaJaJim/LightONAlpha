@@ -1,0 +1,11 @@
+{
+  "label": "LightONKaroo",
+  "packageName": "io.github.JaJaJim.lightonkaroo",
+  "iconUrl": "https://raw.githubusercontent.com/JaJaJim/LightONKaroo/main/docs/ic_light.png",
+  "latestApkUrl": "https://github.com/JaJaJim/LightONKaroo/releases/download/LightONKaroo-v0.1.6-R5/LightONKaroo-v0.1.6-R5.apk",
+  "latestVersion": "0.1.6-R5",
+  "latestVersionCode": 26,
+  "developer": "Peter Weber",
+  "description": "Manual ANT+ and Bluetooth bike light control for Hammerhead Karoo 3 with Software Threat Mode, G-Brake Light, Speed-Adaptive Lighting, and iGPSPORT smart light support.",
+  "releaseNotes": "* Karoo OS 1.669.2569.20 Compatibility Fix: Integrated local write-only Parcelable stand-ins (HammerheadDeviceParcel & LightMode) inspired by szaffarano/karoofirefly PR #51 to bypass SELinux package read restrictions (kos_app_file) and restore ANT+ light control IPC transactions with SensorService\n* Real-Time Data Field Status Indicators: Real-time G-BRAKE deceleration indicator (in Karoo Red #E52E2E) and dynamic SECONDARY speed-adaptive lighting status text\n* Factory Reset Section: Dedicated Factory Reset card with rounded corners in Karoo Red (#E52E2E) that clears saved JSON preferences and UI cards, re-binds saved ANT+ lights, and triggers a fresh BLE scan\n* Pure English UI: Standardized all UI labels and settings to clean English"
+}
