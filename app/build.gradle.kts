@@ -77,9 +77,6 @@ android {
 }
 
 dependencies {
-    // XCADEY SDK for XCADEY Alpha 800 Bike Computer Extensions
-    implementation("com.github.XCADEY-Studio:xcadey-sdk:v1.0.0")
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.bundles.androidx.lifecycle)
     implementation(libs.androidx.activity.compose)

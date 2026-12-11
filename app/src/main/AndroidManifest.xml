@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
     <application
-        android:name=".App"
+        android:name="io.github.JaJaJim.lightonalpha.App"
         android:allowBackup="true"
         android:icon="@drawable/ic_light"
         android:label="LightONAlpha"
@@ -22,7 +22,7 @@
         android:theme="@style/Theme.LightController">
 
         <activity
-            android:name=".MainActivity"
+            android:name="io.github.JaJaJim.lightonalpha.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -31,7 +31,7 @@
         </activity>
 
         <service
-            android:name=".XcadeyLightExtensionService"
+            android:name="io.github.JaJaJim.lightonalpha.XcadeyLightExtensionService"
             android:exported="true"
             android:permission="com.xcadey.bike_computer.permission.BIND_XCADEY_EXTENSION"
             tools:ignore="ExportedService">
@@ -43,11 +43,13 @@
                 android:resource="@xml/xcadey_extension_info" />
         </service>
 
-        <receiver android:name=".datatypes.LightToggleReceiver" android:exported="true">
+        <receiver
+            android:name="io.github.JaJaJim.lightonalpha.datatypes.LightToggleReceiver"
+            android:exported="true">
             <intent-filter>
-                <action android:name="io.github.JaJaJim.lightonkaroo.TOGGLE_LIGHTS" />
-                <action android:name="io.github.JaJaJim.lightonkaroo.TOGGLE_LIGHTS_LEFT" />
-                <action android:name="io.github.JaJaJim.lightonkaroo.TOGGLE_LIGHTS_RIGHT" />
+                <action android:name="io.github.JaJaJim.lightonalpha.TOGGLE_LIGHTS" />
+                <action android:name="io.github.JaJaJim.lightonalpha.TOGGLE_LIGHTS_LEFT" />
+                <action android:name="io.github.JaJaJim.lightonalpha.TOGGLE_LIGHTS_RIGHT" />
             </intent-filter>
         </receiver>
 

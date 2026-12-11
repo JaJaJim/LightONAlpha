@@ -3,5 +3,6 @@
     <data-field
         id="light-status"
         label="LightONAlpha"
-        type="graphic" />
+        graphical="true"
+        inputs="speed,elapsedSeconds" />
 </xcadey-extension>
