@@ -1,5 +1,6 @@
 package io.github.JaJaJim.lightonalpha
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,13 +32,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.JaJaJim.lightonalpha.ble.BleLightScanner
 import io.github.JaJaJim.lightonalpha.ble.DiscoveredBleLight
 import io.github.JaJaJim.lightonalpha.data.PreferencesRepository
+import io.github.JaJaJim.lightonalpha.datatypes.LightToggleReceiver
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,7 +58,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    SettingsScreen(repository = repository, bleScanner = bleScanner)
+                    SettingsScreen(
+                        repository = repository,
+                        bleScanner = bleScanner,
+                        onToggleLight = {
+                            val intent = Intent(this, LightToggleReceiver::class.java).apply {
+                                action = LightToggleReceiver.ACTION_TOGGLE_LIGHTS
+                            }
+                            sendBroadcast(intent)
+                        }
+                    )
                 }
             }
         }
@@ -65,9 +80,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanner) {
+fun SettingsScreen(
+    repository: PreferencesRepository,
+    bleScanner: BleLightScanner,
+    onToggleLight: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    var isTestLightOn by remember { mutableStateOf(false) }
 
     val displayName by repository.displayName.collectAsState(initial = "XCADEY Light")
     val speedThreshold by repository.speedThreshold.collectAsState(initial = 25.0)
@@ -116,6 +137,49 @@ fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanne
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        // LIVE PLAY / TEST CONTROL CARD
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isTestLightOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Live Light Control & Test",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = if (isTestLightOn) "Status: LIGHT ON ▶ ($primaryMode)" else "Status: LIGHT OFF ⏸",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isTestLightOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        isTestLightOn = !isTestLightOn
+                        onToggleLight()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isTestLightOn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text(
+                        text = if (isTestLightOn) "⏸ TURN LIGHT OFF" else "▶ TURN LIGHT ON (TEST)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Device Name Card
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -238,7 +302,7 @@ fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanne
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Detailed Light Configuration & Customization Card (When Paired)
+        // Detailed Light Configuration & Customization Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
