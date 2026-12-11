@@ -13,10 +13,10 @@ import com.xcadey.sdk.RideMetrics
 import com.xcadey.sdk.RideState
 import com.xcadey.sdk.XcadeyExtension
 import com.xcadey.sdk.XcadeySystem
-import io.github.JaJaJim.lightonalpha.ble.IgpsportBleController
 import io.github.JaJaJim.lightonalpha.data.PreferencesRepository
 import io.github.JaJaJim.lightonalpha.datatypes.LightToggleReceiver
 import io.github.JaJaJim.lightonalpha.engine.LightControlEngine
+import io.github.JaJaJim.lightonalpha.light.LightHub
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,18 +36,18 @@ class XcadeyLightExtensionService : XcadeyExtension() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     lateinit var engine: LightControlEngine
     lateinit var repository: PreferencesRepository
-    lateinit var igpsportController: IgpsportBleController
+    lateinit var lightHub: LightHub
     private lateinit var xcadeySystem: XcadeySystem
 
     override fun extensionId(): String = "light-on-alpha"
 
     override fun onCreate() {
         super.onCreate()
-        Timber.i("$TAG: LightONAlpha iGPSPORT Extension Service starting...")
+        Timber.i("$TAG: LightONAlpha XCADEY Extension Service starting...")
 
         repository = PreferencesRepository(applicationContext)
         engine = LightControlEngine()
-        igpsportController = IgpsportBleController(applicationContext)
+        lightHub = LightHub(applicationContext)
 
         xcadeySystem = XcadeySystem(this)
         xcadeySystem.connect(object : XcadeySystem.Listener {
@@ -60,30 +60,44 @@ class XcadeyLightExtensionService : XcadeyExtension() {
             }
         })
 
-        // Request Bluetooth radio lock for iGPSPORT BLE communication
+        // Request Bluetooth & ANT radio locks
         xcadeySystem.requestRadio(ExtensionRadio.BLUETOOTH, RADIO_RESOURCE_ID) { status ->
             if (status == RadioStatus.SUCCESS) {
-                Timber.i("$TAG: Bluetooth radio locked successfully for iGPSPORT controller")
-                connectPairedLight()
+                Timber.i("$TAG: Bluetooth radio locked successfully")
+                observeProfilesAndStartHub()
             } else {
                 Timber.w("$TAG: Bluetooth radio request returned: $status")
             }
         }
 
-        Timber.i("$TAG: LightONAlpha iGPSPORT engine & controller initialized!")
+        xcadeySystem.requestRadio(ExtensionRadio.ANT, RADIO_RESOURCE_ID) { status ->
+            if (status == RadioStatus.SUCCESS) {
+                Timber.i("$TAG: ANT radio locked successfully")
+            }
+        }
+
+        Timber.i("$TAG: LightONAlpha core engine, LightHub, and XCADEY System initialized!")
     }
 
-    private fun connectPairedLight() {
+    private fun observeProfilesAndStartHub() {
         serviceScope.launch {
-            val mac = repository.macAddress.first()
-            val name = repository.displayName.first()
-            engine.setDeviceName(name)
-            if (mac.isNotBlank()) {
-                Timber.i("$TAG: Connecting to paired iGPSPORT light at $mac...")
-                igpsportController.connectDevice(mac)
-                engine.setConnected(true)
-            } else {
-                Timber.w("$TAG: No paired iGPSPORT MAC address found in preferences")
+            repository.lightProfiles.collect { profiles ->
+                if (profiles.isNotEmpty()) {
+                    lightHub.updateProfiles(profiles)
+                } else {
+                    val mac = repository.macAddress.first()
+                    val name = repository.displayName.first()
+                    val brand = repository.bleBrand.first()
+                    if (mac.isNotBlank()) {
+                        val defaultProfile = io.github.JaJaJim.lightonalpha.data.LightProfile(
+                            id = mac,
+                            name = name,
+                            macAddress = mac,
+                            brand = brand
+                        )
+                        lightHub.updateProfiles(listOf(defaultProfile))
+                    }
+                }
             }
         }
     }
@@ -97,8 +111,7 @@ class XcadeyLightExtensionService : XcadeyExtension() {
                 LightToggleReceiver.ACTION_TOGGLE_LIGHTS_LEFT,
                 LightToggleReceiver.ACTION_TOGGLE_LIGHTS_RIGHT -> {
                     engine.toggleLights()
-                    val isLightOn = engine.state.value.isLightOn
-                    igpsportController.sendPower(isLightOn)
+                    lightHub.toggleAllLights()
                 }
             }
         }
@@ -164,8 +177,9 @@ class XcadeyLightExtensionService : XcadeyExtension() {
 
     override fun onDestroy() {
         Timber.i("$TAG: LightONAlpha Service destroyed")
-        igpsportController.disconnect()
+        lightHub.destroy()
         xcadeySystem.releaseRadio(ExtensionRadio.BLUETOOTH, RADIO_RESOURCE_ID)
+        xcadeySystem.releaseRadio(ExtensionRadio.ANT, RADIO_RESOURCE_ID)
         xcadeySystem.disconnect()
         serviceScope.cancel()
         engine.destroy()
