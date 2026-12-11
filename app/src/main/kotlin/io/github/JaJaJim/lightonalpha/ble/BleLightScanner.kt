@@ -16,7 +16,7 @@ data class DiscoveredBleLight(
     val name: String,
     val macAddress: String,
     val rssi: Int,
-    val brand: String
+    val brand: String = "iGPSPORT"
 )
 
 class BleLightScanner(private val context: Context) {
@@ -39,15 +39,12 @@ class BleLightScanner(private val context: Context) {
             val address = device.address ?: return
             val rssi = result.rssi
 
-            val brand = when {
-                name.contains("iGPSPORT", ignoreCase = true) || name.startsWith("VS", ignoreCase = true) -> "iGPSPORT"
-                name.contains("Magicshine", ignoreCase = true) || name.contains("SEEMEE", ignoreCase = true) ||
-                        name.contains("ALLTY", ignoreCase = true) || name.contains("RN", ignoreCase = true) ||
-                        name.contains("MJ", ignoreCase = true) -> "Magicshine"
-                else -> return // Only include recognized smart bike lights
+            // Exclusively identify iGPSPORT smart lights (VS-series like VS800 / VS1200 / VS1800)
+            if (!name.contains("iGPSPORT", ignoreCase = true) && !name.startsWith("VS", ignoreCase = true)) {
+                return
             }
 
-            val discovered = DiscoveredBleLight(name = name, macAddress = address, rssi = rssi, brand = brand)
+            val discovered = DiscoveredBleLight(name = name, macAddress = address, rssi = rssi, brand = "iGPSPORT")
             val currentList = _discoveredLights.value.toMutableList()
             val existingIndex = currentList.indexOfFirst { it.macAddress == address }
             if (existingIndex >= 0) {
@@ -56,7 +53,7 @@ class BleLightScanner(private val context: Context) {
                 currentList.add(discovered)
             }
             _discoveredLights.value = currentList
-            Timber.d("BleLightScanner: Found BLE Light: $name ($address) RSSI=$rssi Brand=$brand")
+            Timber.d("BleLightScanner: Found iGPSPORT Light: $name ($address) RSSI=$rssi")
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -81,7 +78,7 @@ class BleLightScanner(private val context: Context) {
             .build()
 
         scanner.startScan(emptyList<ScanFilter>(), settings, scanCallback)
-        Timber.i("BleLightScanner: Started scanning for BLE bike lights...")
+        Timber.i("BleLightScanner: Started scanning for iGPSPORT BLE lights...")
     }
 
     @SuppressLint("MissingPermission")

@@ -7,13 +7,13 @@ import com.xcadey.sdk.ExtensionRadio
 import com.xcadey.sdk.FieldViewConfig
 import com.xcadey.sdk.FieldValue
 import com.xcadey.sdk.GraphicFieldConfig
+import com.xcadey.sdk.NumericFieldConfig
 import com.xcadey.sdk.RadioStatus
 import com.xcadey.sdk.RideMetrics
 import com.xcadey.sdk.RideState
 import com.xcadey.sdk.XcadeyExtension
 import com.xcadey.sdk.XcadeySystem
 import io.github.JaJaJim.lightonalpha.ble.IgpsportBleController
-import io.github.JaJaJim.lightonalpha.ble.MagicshineBleController
 import io.github.JaJaJim.lightonalpha.data.PreferencesRepository
 import io.github.JaJaJim.lightonalpha.datatypes.LightToggleReceiver
 import io.github.JaJaJim.lightonalpha.engine.LightControlEngine
@@ -21,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class XcadeyLightExtensionService : XcadeyExtension() {
@@ -34,7 +36,6 @@ class XcadeyLightExtensionService : XcadeyExtension() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     lateinit var engine: LightControlEngine
     lateinit var repository: PreferencesRepository
-    lateinit var magicshineController: MagicshineBleController
     lateinit var igpsportController: IgpsportBleController
     private lateinit var xcadeySystem: XcadeySystem
 
@@ -42,11 +43,10 @@ class XcadeyLightExtensionService : XcadeyExtension() {
 
     override fun onCreate() {
         super.onCreate()
-        Timber.i("$TAG: LightONAlpha XCADEY Extension Service starting...")
+        Timber.i("$TAG: LightONAlpha iGPSPORT Extension Service starting...")
 
         repository = PreferencesRepository(applicationContext)
         engine = LightControlEngine()
-        magicshineController = MagicshineBleController(applicationContext)
         igpsportController = IgpsportBleController(applicationContext)
 
         xcadeySystem = XcadeySystem(this)
@@ -60,24 +60,32 @@ class XcadeyLightExtensionService : XcadeyExtension() {
             }
         })
 
-        // Request hardware radio locks for BLE and ANT+
+        // Request Bluetooth radio lock for iGPSPORT BLE communication
         xcadeySystem.requestRadio(ExtensionRadio.BLUETOOTH, RADIO_RESOURCE_ID) { status ->
             if (status == RadioStatus.SUCCESS) {
-                Timber.i("$TAG: Bluetooth radio locked successfully")
+                Timber.i("$TAG: Bluetooth radio locked successfully for iGPSPORT controller")
+                connectPairedLight()
             } else {
                 Timber.w("$TAG: Bluetooth radio request returned: $status")
             }
         }
 
-        xcadeySystem.requestRadio(ExtensionRadio.ANT, RADIO_RESOURCE_ID) { status ->
-            if (status == RadioStatus.SUCCESS) {
-                Timber.i("$TAG: ANT radio locked successfully")
+        Timber.i("$TAG: LightONAlpha iGPSPORT engine & controller initialized!")
+    }
+
+    private fun connectPairedLight() {
+        serviceScope.launch {
+            val mac = repository.macAddress.first()
+            val name = repository.displayName.first()
+            engine.setDeviceName(name)
+            if (mac.isNotBlank()) {
+                Timber.i("$TAG: Connecting to paired iGPSPORT light at $mac...")
+                igpsportController.connectDevice(mac)
+                engine.setConnected(true)
             } else {
-                Timber.w("$TAG: ANT radio request returned: $status")
+                Timber.w("$TAG: No paired iGPSPORT MAC address found in preferences")
             }
         }
-
-        Timber.i("$TAG: LightONAlpha core engine, BLE controllers, and XCADEY System initialized!")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -89,6 +97,8 @@ class XcadeyLightExtensionService : XcadeyExtension() {
                 LightToggleReceiver.ACTION_TOGGLE_LIGHTS_LEFT,
                 LightToggleReceiver.ACTION_TOGGLE_LIGHTS_RIGHT -> {
                     engine.toggleLights()
+                    val isLightOn = engine.state.value.isLightOn
+                    igpsportController.sendPower(isLightOn)
                 }
             }
         }
@@ -100,16 +110,13 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         metrics: RideMetrics,
         config: FieldViewConfig
     ): FieldValue? {
-        val speedMps = metrics.getMetric("speed")?.value ?: 0.0
-        engine.updateSpeed(speedMps = speedMps, speedThresholdKmh = 25.0, brakeSensitivityG = 0.3)
-
         val state = engine.state.value
 
         return when (fieldId) {
             DATA_FIELD_ID -> {
                 val remoteViews = RemoteViews(packageName, R.layout.light_status_view)
 
-                remoteViews.setTextViewText(R.id.light_mode_text, state.currentMode)
+                remoteViews.setTextViewText(R.id.light_mode_text, if (state.isLightOn) state.currentMode else "OFF")
                 remoteViews.setTextViewText(R.id.light_device_name, state.lightDeviceName)
                 remoteViews.setTextViewText(
                     R.id.light_device_status,
@@ -148,7 +155,7 @@ class XcadeyLightExtensionService : XcadeyExtension() {
             "light-mode-numeric" -> {
                 FieldValue.number(
                     if (state.isLightOn) 1.0 else 0.0,
-                    com.xcadey.sdk.NumericFieldConfig(GraphicFieldConfig.Format.NUMERIC, "", 0)
+                    NumericFieldConfig(GraphicFieldConfig.Format.NUMERIC, "", 0)
                 )
             }
             else -> null
@@ -157,8 +164,8 @@ class XcadeyLightExtensionService : XcadeyExtension() {
 
     override fun onDestroy() {
         Timber.i("$TAG: LightONAlpha Service destroyed")
+        igpsportController.disconnect()
         xcadeySystem.releaseRadio(ExtensionRadio.BLUETOOTH, RADIO_RESOURCE_ID)
-        xcadeySystem.releaseRadio(ExtensionRadio.ANT, RADIO_RESOURCE_ID)
         xcadeySystem.disconnect()
         serviceScope.cancel()
         engine.destroy()
