@@ -100,49 +100,59 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         metrics: RideMetrics,
         config: FieldViewConfig
     ): FieldValue? {
-        if (fieldId != DATA_FIELD_ID) return null
-
         val speedMps = metrics.getMetric("speed")?.value ?: 0.0
         engine.updateSpeed(speedMps = speedMps, speedThresholdKmh = 25.0, brakeSensitivityG = 0.3)
 
         val state = engine.state.value
-        val remoteViews = RemoteViews(packageName, R.layout.light_status_view)
 
-        remoteViews.setTextViewText(R.id.light_mode_text, state.currentMode)
-        remoteViews.setTextViewText(R.id.light_device_name, state.lightDeviceName)
-        remoteViews.setTextViewText(
-            R.id.light_device_status,
-            if (state.isConnected) "CONNECTED" else "DISCONNECTED"
-        )
-        remoteViews.setTextViewText(R.id.light_battery_text, "${state.batteryPercentage}%")
+        return when (fieldId) {
+            DATA_FIELD_ID -> {
+                val remoteViews = RemoteViews(packageName, R.layout.light_status_view)
 
-        val leftIntent = Intent(this, LightToggleReceiver::class.java).apply {
-            action = LightToggleReceiver.ACTION_TOGGLE_LIGHTS_LEFT
+                remoteViews.setTextViewText(R.id.light_mode_text, state.currentMode)
+                remoteViews.setTextViewText(R.id.light_device_name, state.lightDeviceName)
+                remoteViews.setTextViewText(
+                    R.id.light_device_status,
+                    if (state.isConnected) "CONNECTED" else "DISCONNECTED"
+                )
+                remoteViews.setTextViewText(R.id.light_battery_text, "${state.batteryPercentage}%")
+
+                val leftIntent = Intent(this, LightToggleReceiver::class.java).apply {
+                    action = LightToggleReceiver.ACTION_TOGGLE_LIGHTS_LEFT
+                }
+                val leftPendingIntent = PendingIntent.getBroadcast(
+                    this,
+                    1,
+                    leftIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                remoteViews.setOnClickPendingIntent(R.id.light_status_left, leftPendingIntent)
+
+                val rightIntent = Intent(this, LightToggleReceiver::class.java).apply {
+                    action = LightToggleReceiver.ACTION_TOGGLE_LIGHTS_RIGHT
+                }
+                val rightPendingIntent = PendingIntent.getBroadcast(
+                    this,
+                    2,
+                    rightIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                remoteViews.setOnClickPendingIntent(R.id.light_status_right, rightPendingIntent)
+
+                FieldValue.graphic(
+                    remoteViews,
+                    null,
+                    GraphicFieldConfig(false, GraphicFieldConfig.Format.NONE)
+                )
+            }
+            "light-mode-numeric" -> {
+                FieldValue.number(
+                    if (state.isLightOn) 1.0 else 0.0,
+                    com.xcadey.sdk.NumericFieldConfig(GraphicFieldConfig.Format.NUMERIC, "", 0)
+                )
+            }
+            else -> null
         }
-        val leftPendingIntent = PendingIntent.getBroadcast(
-            this,
-            1,
-            leftIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        remoteViews.setOnClickPendingIntent(R.id.light_status_left, leftPendingIntent)
-
-        val rightIntent = Intent(this, LightToggleReceiver::class.java).apply {
-            action = LightToggleReceiver.ACTION_TOGGLE_LIGHTS_RIGHT
-        }
-        val rightPendingIntent = PendingIntent.getBroadcast(
-            this,
-            2,
-            rightIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        remoteViews.setOnClickPendingIntent(R.id.light_status_right, rightPendingIntent)
-
-        return FieldValue.graphic(
-            remoteViews,
-            null,
-            GraphicFieldConfig(false, GraphicFieldConfig.Format.NONE)
-        )
     }
 
     override fun onDestroy() {

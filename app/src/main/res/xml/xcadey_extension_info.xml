@@ -6,4 +6,12 @@
         graphical="true"
         description="Smart Light Controller for XCADEY Alpha 800"
         inputs="speed,elapsedSeconds" />
+
+    <data-field
+        id="light-mode-numeric"
+        label="LightONAlpha Mode"
+        unit=""
+        description="Current LightONAlpha Mode"
+        inputs="elapsedSeconds"
+        preview="1" />
 </xcadey-extension>
