@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -58,6 +60,19 @@ fun SettingsScreen(repository: PreferencesRepository) {
     val isSpeedAdaptiveEnabled by repository.speedAdaptiveEnabled.collectAsState(initial = true)
     val isBrakeLightEnabled by repository.brakeLightEnabled.collectAsState(initial = true)
 
+    // Mode mappings
+    val primaryMode by repository.primaryMode.collectAsState(initial = "HIGH")
+    val secondaryMode by repository.secondaryMode.collectAsState(initial = "DAY_FLASH")
+
+    // ANT+ & BLE
+    val isAntEnabled by repository.antEnabled.collectAsState(initial = true)
+    val antDeviceId by repository.antDeviceId.collectAsState(initial = 0)
+    val isBleEnabled by repository.bleEnabled.collectAsState(initial = true)
+    val bleBrand by repository.bleBrand.collectAsState(initial = "iGPSPORT")
+    val bleMacAddress by repository.bleMacAddress.collectAsState(initial = "")
+
+    val availableModes = listOf("HIGH", "MEDIUM", "LOW", "DAY_FLASH", "PULSE")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -76,6 +91,7 @@ fun SettingsScreen(repository: PreferencesRepository) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Device Name Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -95,6 +111,130 @@ fun SettingsScreen(repository: PreferencesRepository) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // ANT+ Bike Light Config Card
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ANT+ Light Control",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = isAntEnabled,
+                        onCheckedChange = { checked ->
+                            scope.launch { repository.setAntEnabled(checked) }
+                        }
+                    )
+                }
+
+                if (isAntEnabled) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = if (antDeviceId == 0) "" else antDeviceId.toString(),
+                        onValueChange = { input ->
+                            val parsedId = input.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            scope.launch { repository.setAntDeviceId(parsedId) }
+                        },
+                        label = { Text("ANT+ Device ID (0 = Auto Scan)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Bluetooth (BLE) Smart Light Config Card
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Bluetooth (BLE) Light Control",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = isBleEnabled,
+                        onCheckedChange = { checked ->
+                            scope.launch { repository.setBleEnabled(checked) }
+                        }
+                    )
+                }
+
+                if (isBleEnabled) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = "Light Protocol / Brand", style = MaterialTheme.typography.bodySmall)
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        FilterChip(
+                            selected = bleBrand == "iGPSPORT",
+                            onClick = { scope.launch { repository.setBleBrand("iGPSPORT") } },
+                            label = { Text("iGPSPORT") }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        FilterChip(
+                            selected = bleBrand == "Magicshine",
+                            onClick = { scope.launch { repository.setBleBrand("Magicshine") } },
+                            label = { Text("Magicshine") }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = bleMacAddress,
+                        onValueChange = { mac ->
+                            scope.launch { repository.setBleMacAddress(mac.uppercase()) }
+                        },
+                        label = { Text("BLE MAC Address (e.g. AA:BB:CC:DD:EE:FF)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Light Mode Mapping Card
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(text = "Primary Mode Mapping", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    availableModes.take(3).forEach { mode ->
+                        FilterChip(
+                            selected = primaryMode == mode,
+                            onClick = { scope.launch { repository.setPrimaryMode(mode) } },
+                            label = { Text(mode) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = "Secondary Mode Mapping", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    availableModes.forEach { mode ->
+                        FilterChip(
+                            selected = secondaryMode == mode,
+                            onClick = { scope.launch { repository.setSecondaryMode(mode) } },
+                            label = { Text(mode) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Speed Adaptive Mode Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
@@ -134,6 +274,7 @@ fun SettingsScreen(repository: PreferencesRepository) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // G-Brake Light Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
@@ -169,5 +310,7 @@ fun SettingsScreen(repository: PreferencesRepository) {
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }

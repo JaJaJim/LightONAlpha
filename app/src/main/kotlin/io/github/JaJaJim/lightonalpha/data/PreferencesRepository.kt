@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -22,14 +23,22 @@ class PreferencesRepository(private val context: Context) {
         val KEY_DISPLAY_NAME = stringPreferencesKey("display_name")
         val KEY_SPEED_ADAPTIVE_ENABLED = booleanPreferencesKey("speed_adaptive_enabled")
         val KEY_BRAKE_LIGHT_ENABLED = booleanPreferencesKey("brake_light_enabled")
+
+        // ANT+ & BLE Light Configuration Keys
+        val KEY_ANT_ENABLED = booleanPreferencesKey("ant_enabled")
+        val KEY_ANT_DEVICE_ID = intPreferencesKey("ant_device_id")
+
+        val KEY_BLE_ENABLED = booleanPreferencesKey("ble_enabled")
+        val KEY_BLE_BRAND = stringPreferencesKey("ble_brand")
+        val KEY_BLE_MAC_ADDRESS = stringPreferencesKey("ble_mac_address")
     }
 
     val primaryMode: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[KEY_PRIMARY_MODE] ?: "PRIMARY_ON"
+        prefs[KEY_PRIMARY_MODE] ?: "HIGH"
     }
 
     val secondaryMode: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[KEY_SECONDARY_MODE] ?: "SECONDARY_ON"
+        prefs[KEY_SECONDARY_MODE] ?: "DAY_FLASH"
     }
 
     val speedThreshold: Flow<Double> = context.dataStore.data.map { prefs ->
@@ -52,6 +61,29 @@ class PreferencesRepository(private val context: Context) {
         prefs[KEY_BRAKE_LIGHT_ENABLED] ?: true
     }
 
+    // ANT+ getters
+    val antEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_ANT_ENABLED] ?: true
+    }
+
+    val antDeviceId: Flow<Int> = context.dataStore.data.map { prefs ->
+        prefs[KEY_ANT_DEVICE_ID] ?: 0
+    }
+
+    // BLE getters
+    val bleEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_BLE_ENABLED] ?: true
+    }
+
+    val bleBrand: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_BLE_BRAND] ?: "iGPSPORT"
+    }
+
+    val bleMacAddress: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_BLE_MAC_ADDRESS] ?: ""
+    }
+
+    // Setters
     suspend fun setPrimaryMode(mode: String) {
         context.dataStore.edit { prefs -> prefs[KEY_PRIMARY_MODE] = mode }
     }
@@ -78,5 +110,25 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setBrakeLightEnabled(enabled: Boolean) {
         context.dataStore.edit { prefs -> prefs[KEY_BRAKE_LIGHT_ENABLED] = enabled }
+    }
+
+    suspend fun setAntEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[KEY_ANT_ENABLED] = enabled }
+    }
+
+    suspend fun setAntDeviceId(deviceId: Int) {
+        context.dataStore.edit { prefs -> prefs[KEY_ANT_DEVICE_ID] = deviceId }
+    }
+
+    suspend fun setBleEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[KEY_BLE_ENABLED] = enabled }
+    }
+
+    suspend fun setBleBrand(brand: String) {
+        context.dataStore.edit { prefs -> prefs[KEY_BLE_BRAND] = brand }
+    }
+
+    suspend fun setBleMacAddress(macAddress: String) {
+        context.dataStore.edit { prefs -> prefs[KEY_BLE_MAC_ADDRESS] = macAddress }
     }
 }
