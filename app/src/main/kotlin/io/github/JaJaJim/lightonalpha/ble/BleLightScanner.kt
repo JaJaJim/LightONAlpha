@@ -25,26 +25,48 @@ class BleLightScanner(private val context: Context) {
         BluetoothAdapter.getDefaultAdapter()
     }
 
-    private val _discoveredLights = MutableStateFlow<List<DiscoveredBleLight>>(emptyList())
-    val discoveredLights: StateFlow<List<DiscoveredBleLight>> = _discoveredLights.asStateFlow()
+    private val _discoveredLights = kotlinx.coroutines.flow.MutableStateFlow<List<DiscoveredBleLight>>(emptyList())
+    val discoveredLights: kotlinx.coroutines.flow.StateFlow<List<DiscoveredBleLight>> = _discoveredLights.asStateFlow()
 
-    private val _isScanning = MutableStateFlow(false)
-    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+    private val _isScanning = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val isScanning: kotlinx.coroutines.flow.StateFlow<Boolean> = _isScanning.asStateFlow()
 
     private val scanCallback = object : ScanCallback() {
         @SuppressLint("MissingPermission")
         override fun onScanResult(callbackType: Int, result: ScanResult?) {
             val device = result?.device ?: return
-            val name = device.name ?: result.scanRecord?.deviceName ?: return
             val address = device.address ?: return
+            val scanRecord = result.scanRecord
+            val rawName = device.name ?: scanRecord?.deviceName ?: ""
             val rssi = result.rssi
 
-            // Exclusively identify iGPSPORT smart lights (VS-series like VS800 / VS1200 / VS1800)
-            if (!name.contains("iGPSPORT", ignoreCase = true) && !name.startsWith("VS", ignoreCase = true)) {
-                return
+            val serviceUuids = scanRecord?.serviceUuids?.map { it.uuid.toString().uppercase() } ?: emptyList()
+
+            // Detect brand matching iGPSPORT (VS-series, SR30, TL30, IGPS) or service UUIDs (0000FF00...)
+            val isIgpsport = rawName.contains("iGPSPORT", ignoreCase = true) ||
+                    rawName.contains("IGPS", ignoreCase = true) ||
+                    rawName.startsWith("VS", ignoreCase = true) ||
+                    rawName.startsWith("SR", ignoreCase = true) ||
+                    rawName.startsWith("TL", ignoreCase = true) ||
+                    serviceUuids.any { it.contains("FF00") || it.contains("FFF0") }
+
+            val isMagicshine = rawName.contains("Magicshine", ignoreCase = true) ||
+                    rawName.contains("SEEMEE", ignoreCase = true) ||
+                    rawName.contains("ALLTY", ignoreCase = true) ||
+                    rawName.contains("RN", ignoreCase = true) ||
+                    rawName.contains("MJ", ignoreCase = true) ||
+                    serviceUuids.any { it.contains("00000001") }
+
+            val brand = when {
+                isIgpsport -> "iGPSPORT"
+                isMagicshine -> "Magicshine"
+                rawName.isNotBlank() -> "BLE Light"
+                else -> return // Skip unnamed signal noise
             }
 
-            val discovered = DiscoveredBleLight(name = name, macAddress = address, rssi = rssi, brand = "iGPSPORT")
+            val displayName = if (rawName.isBlank()) "BLE Device ($address)" else rawName
+            val discovered = DiscoveredBleLight(name = displayName, macAddress = address, rssi = rssi, brand = brand)
+
             val currentList = _discoveredLights.value.toMutableList()
             val existingIndex = currentList.indexOfFirst { it.macAddress == address }
             if (existingIndex >= 0) {
@@ -53,7 +75,7 @@ class BleLightScanner(private val context: Context) {
                 currentList.add(discovered)
             }
             _discoveredLights.value = currentList
-            Timber.d("BleLightScanner: Found iGPSPORT Light: $name ($address) RSSI=$rssi")
+            Timber.d("BleLightScanner: Discovered BLE device: $displayName ($address) RSSI=$rssi Brand=$brand")
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -78,7 +100,7 @@ class BleLightScanner(private val context: Context) {
             .build()
 
         scanner.startScan(emptyList<ScanFilter>(), settings, scanCallback)
-        Timber.i("BleLightScanner: Started scanning for iGPSPORT BLE lights...")
+        Timber.i("BleLightScanner: Started scanning for all nearby BLE devices...")
     }
 
     @SuppressLint("MissingPermission")
