@@ -4,5 +4,6 @@
         id="light-status"
         label="LightONAlpha"
         graphical="true"
+        description="Smart Light Controller for XCADEY Alpha 800"
         inputs="speed,elapsedSeconds" />
 </xcadey-extension>
