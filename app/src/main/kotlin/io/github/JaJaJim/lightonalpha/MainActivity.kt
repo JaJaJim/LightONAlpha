@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -74,9 +75,16 @@ fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanne
     val isSpeedAdaptiveEnabled by repository.speedAdaptiveEnabled.collectAsState(initial = true)
     val isBrakeLightEnabled by repository.brakeLightEnabled.collectAsState(initial = true)
 
-    // Mode mappings
+    // Detailed customization states
+    val lightType by repository.lightType.collectAsState(initial = "REAR")
     val primaryMode by repository.primaryMode.collectAsState(initial = "HIGH")
+    val primaryBrightness by repository.primaryBrightness.collectAsState(initial = 100)
     val secondaryMode by repository.secondaryMode.collectAsState(initial = "DAY_FLASH")
+    val secondaryBrightness by repository.secondaryBrightness.collectAsState(initial = 60)
+    val brakeAction by repository.brakeAction.collectAsState(initial = "BURST_100%")
+    val brakeDurationSec by repository.brakeDurationSec.collectAsState(initial = 2.0f)
+    val threatWarningMode by repository.threatWarningMode.collectAsState(initial = "STROBE")
+    val autoSleepMinutes by repository.autoSleepMinutes.collectAsState(initial = 2)
 
     // ANT+ & BLE
     val isAntEnabled by repository.antEnabled.collectAsState(initial = true)
@@ -230,6 +238,154 @@ fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanne
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Detailed Light Configuration & Customization Card (When Paired)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Smart Light Customization",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = "Configure position, brightness & brake light patterns",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Light Position
+                Text(text = "Light Position", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    FilterChip(
+                        selected = lightType == "REAR",
+                        onClick = { scope.launch { repository.setLightType("REAR") } },
+                        label = { Text("Rear Taillight 🔴") }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FilterChip(
+                        selected = lightType == "FRONT",
+                        onClick = { scope.launch { repository.setLightType("FRONT") } },
+                        label = { Text("Front Headlight ⚪") }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Primary Mode & Brightness
+                Text(text = "Primary Mode & Brightness ($primaryBrightness%)", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    availableModes.take(3).forEach { mode ->
+                        FilterChip(
+                            selected = primaryMode == mode,
+                            onClick = { scope.launch { repository.setPrimaryMode(mode) } },
+                            label = { Text(mode) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+                Slider(
+                    value = primaryBrightness.toFloat(),
+                    onValueChange = { valFloat ->
+                        scope.launch { repository.setPrimaryBrightness(valFloat.toInt()) }
+                    },
+                    valueRange = 10f..100f
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Secondary Mode & Brightness
+                Text(text = "Secondary Mode & Brightness ($secondaryBrightness%)", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    availableModes.forEach { mode ->
+                        FilterChip(
+                            selected = secondaryMode == mode,
+                            onClick = { scope.launch { repository.setSecondaryMode(mode) } },
+                            label = { Text(mode) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+                Slider(
+                    value = secondaryBrightness.toFloat(),
+                    onValueChange = { valFloat ->
+                        scope.launch { repository.setSecondaryBrightness(valFloat.toInt()) }
+                    },
+                    valueRange = 10f..100f
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // G-Brake Action & Duration
+                Text(text = "G-Brake Pattern & Duration (${"%.1f".format(brakeDurationSec)}s)", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    FilterChip(
+                        selected = brakeAction == "BURST_100%",
+                        onClick = { scope.launch { repository.setBrakeAction("BURST_100%") } },
+                        label = { Text("100% Burst") }
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    FilterChip(
+                        selected = brakeAction == "RAPID_STROBE",
+                        onClick = { scope.launch { repository.setBrakeAction("RAPID_STROBE") } },
+                        label = { Text("Rapid Strobe") }
+                    )
+                }
+                Slider(
+                    value = brakeDurationSec,
+                    onValueChange = { valFloat ->
+                        scope.launch { repository.setBrakeDurationSec(valFloat) }
+                    },
+                    valueRange = 1.0f..4.0f
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Threat / Radar Warning Mode
+                Text(text = "Radar / Threat Alert Response", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    FilterChip(
+                        selected = threatWarningMode == "STROBE",
+                        onClick = { scope.launch { repository.setThreatWarningMode("STROBE") } },
+                        label = { Text("Strobe") }
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    FilterChip(
+                        selected = threatWarningMode == "BURST",
+                        onClick = { scope.launch { repository.setThreatWarningMode("BURST") } },
+                        label = { Text("Burst") }
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    FilterChip(
+                        selected = threatWarningMode == "OFF",
+                        onClick = { scope.launch { repository.setThreatWarningMode("OFF") } },
+                        label = { Text("Off") }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Auto Sleep Timer
+                Text(text = "Auto Sleep Standby", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    listOf(0 to "Off", 1 to "1 min", 2 to "2 min", 5 to "5 min").forEach { (min, label) ->
+                        FilterChip(
+                            selected = autoSleepMinutes == min,
+                            onClick = { scope.launch { repository.setAutoSleepMinutes(min) } },
+                            label = { Text(label) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         // ANT+ Bike Light Config Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -262,38 +418,6 @@ fun SettingsScreen(repository: PreferencesRepository, bleScanner: BleLightScanne
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Light Mode Mapping Card
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Primary Mode Mapping", style = MaterialTheme.typography.titleMedium)
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    availableModes.take(3).forEach { mode ->
-                        FilterChip(
-                            selected = primaryMode == mode,
-                            onClick = { scope.launch { repository.setPrimaryMode(mode) } },
-                            label = { Text(mode) }
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "Secondary Mode Mapping", style = MaterialTheme.typography.titleMedium)
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    availableModes.forEach { mode ->
-                        FilterChip(
-                            selected = secondaryMode == mode,
-                            onClick = { scope.launch { repository.setSecondaryMode(mode) } },
-                            label = { Text(mode) }
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
                 }
             }
         }
