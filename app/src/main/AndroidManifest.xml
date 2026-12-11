@@ -17,7 +17,7 @@
         android:name=".App"
         android:allowBackup="true"
         android:icon="@drawable/ic_light"
-        android:label="@string/app_name"
+        android:label="LightONAlpha"
         android:supportsRtl="true"
         android:theme="@style/Theme.LightController">
 
@@ -31,16 +31,16 @@
         </activity>
 
         <service
-            android:name=".KarooLightControllerExtension"
+            android:name=".XcadeyLightExtensionService"
             android:exported="true"
-            android:foregroundServiceType="connectedDevice"
+            android:permission="com.xcadey.bike_computer.permission.BIND_XCADEY_EXTENSION"
             tools:ignore="ExportedService">
             <intent-filter>
-                <action android:name="io.hammerhead.karooext.KAROO_EXTENSION" />
+                <action android:name="com.xcadey.sdk.action.EXTENSION" />
             </intent-filter>
             <meta-data
-                android:name="io.hammerhead.karooext.EXTENSION_INFO"
-                android:resource="@xml/extension_info" />
+                android:name="com.xcadey.sdk.EXTENSION_INFO"
+                android:resource="@xml/xcadey_extension_info" />
         </service>
 
         <receiver android:name=".datatypes.LightToggleReceiver" android:exported="true">
@@ -51,9 +51,6 @@
             </intent-filter>
         </receiver>
 
-        <meta-data
-            android:name="io.hammerhead.karooext.MANIFEST_URL"
-            android:value="https://raw.githubusercontent.com/JaJaJim/LightONKaroo/main/app/manifest.json" />
     </application>
 
 </manifest>
