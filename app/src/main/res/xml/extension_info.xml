@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<xcadey-extension id="light-on-alpha">
+<xcadey-extension id="light-on-alpha" fitFile="true">
     <data-field
         id="light-status"
         label="LightONAlpha"
         graphical="true"
         description="Smart Light Controller for XCADEY Alpha 800"
-        icon="@android:drawable/ic_menu_compass"
-        inputs="speedMetersPerSecond" />
+        icon="@android:drawable/ic_menu_recent_history"
+        inputs="speedMetersPerSecond"
+        preview="PRIMARY"
+        shareable="true" />
 
     <data-field
         id="light-mode-numeric"
         label="LightONAlpha Mode"
         unit=""
+        decimals="0"
         description="Current LightONAlpha Mode"
-        icon="@android:drawable/ic_menu_compass"
+        icon="@android:drawable/ic_menu_recent_history"
         inputs="speedMetersPerSecond"
-        preview="1" />
+        preview="1"
+        shareable="true" />
 </xcadey-extension>
