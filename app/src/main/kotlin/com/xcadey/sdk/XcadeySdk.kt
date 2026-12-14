@@ -37,19 +37,19 @@ interface SensorConnectionCallback {
 
 abstract class XcadeyExtension : Service() {
 
-    abstract fun extensionId(): String
+    protected abstract fun extensionId(): String
 
-    open fun evaluateField(
+    protected open fun evaluateField(
         fieldId: String,
         metrics: RideMetrics,
         config: FieldViewConfig
     ): FieldValue? = null
 
-    open fun startFieldValues(streamId: String, emitter: StreamEmitter): Runnable? = null
+    protected open fun startFieldValues(streamId: String, emitter: StreamEmitter): Runnable? = null
 
-    open fun startScan(type: SensorType, callback: SensorScanCallback): Runnable? = null
+    protected open fun startScan(type: SensorType, callback: SensorScanCallback): Runnable? = null
 
-    open fun connectDevice(device: SensorDevice, callback: SensorConnectionCallback): Runnable? = null
+    protected open fun connectDevice(device: SensorDevice, callback: SensorConnectionCallback): Runnable? = null
 
     override fun onBind(intent: Intent?): IBinder? {
         return null

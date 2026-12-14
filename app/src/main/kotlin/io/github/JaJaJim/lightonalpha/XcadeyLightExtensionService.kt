@@ -106,7 +106,7 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         }
     }
 
-    override fun startScan(
+    public override fun startScan(
         type: SensorType,
         callback: SensorScanCallback
     ): Runnable? {
@@ -129,7 +129,7 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         return Runnable { Timber.d("$TAG: Stopped sensor scan") }
     }
 
-    override fun connectDevice(
+    public override fun connectDevice(
         device: SensorDevice,
         callback: SensorConnectionCallback
     ): Runnable? {
@@ -160,12 +160,13 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         return START_STICKY
     }
 
-    override fun evaluateField(
+    public override fun evaluateField(
         fieldId: String,
         metrics: RideMetrics,
         config: FieldViewConfig
     ): FieldValue? {
         val state = engine.state.value
+        val speedMps = metrics.getMetric("speedMetersPerSecond")?.value ?: 0.0
 
         return when (fieldId) {
             DATA_FIELD_ID -> {
