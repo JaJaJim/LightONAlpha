@@ -16,11 +16,11 @@ fun gitShortSha(): String = try {
 }
 
 android {
-    namespace = "io.github.JaJaJim.lightonalpha"
+    namespace = "alphaext.lightonalpha"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.JaJaJim.lightonalpha"
+        applicationId = "alphaext.lightonalpha"
         minSdk = 27 // XCADEY Alpha 800 minimum SDK is API 27 (Android 8.1)
         targetSdk = 34
         versionCode = 1

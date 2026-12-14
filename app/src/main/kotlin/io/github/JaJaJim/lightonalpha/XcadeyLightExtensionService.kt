@@ -3,6 +3,7 @@ package io.github.JaJaJim.lightonalpha
 import android.app.PendingIntent
 import android.content.Intent
 import android.widget.RemoteViews
+import alphaext.lightonalpha.R
 import com.xcadey.sdk.ExtensionRadio
 import com.xcadey.sdk.FieldViewConfig
 import com.xcadey.sdk.FieldValue

@@ -2,6 +2,7 @@ package io.github.JaJaJim.lightonalpha
 
 import android.content.Intent
 import android.os.Bundle
+import alphaext.lightonalpha.BuildConfig
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable

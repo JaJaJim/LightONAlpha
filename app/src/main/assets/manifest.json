@@ -1,0 +1,10 @@
+{
+  "label": "LightONAlpha",
+  "packageName": "alphaext.lightonalpha",
+  "iconUrl": "https://raw.githubusercontent.com/JaJaJim/LightONAlpha/main/app/src/main/res/drawable/ic_light.xml",
+  "latestApkUrl": "https://github.com/JaJaJim/LightONAlpha/releases/latest",
+  "latestVersion": "0.1.0-alpha1",
+  "latestVersionCode": 1,
+  "developer": "Peter Weber",
+  "description": "Smart bike light controller for XCADEY Alpha 800 GPS cycling computer."
+}
