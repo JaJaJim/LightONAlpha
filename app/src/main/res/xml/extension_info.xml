@@ -3,6 +3,7 @@
     <data-field
         id="light-status"
         label="LightONAlpha"
+        category="Lights"
         graphical="true"
         description="Smart Light Controller for XCADEY Alpha 800"
         icon="@android:drawable/ic_menu_recent_history"
@@ -13,6 +14,7 @@
     <data-field
         id="light-mode-numeric"
         label="LightONAlpha Mode"
+        category="Lights"
         unit=""
         decimals="0"
         description="Current LightONAlpha Mode"
