@@ -166,7 +166,6 @@ class XcadeyLightExtensionService : XcadeyExtension() {
         config: FieldViewConfig
     ): FieldValue? {
         val state = engine.state.value
-        val speedMps = metrics.getMetric("speedMetersPerSecond")?.value ?: 0.0
 
         return when (fieldId) {
             DATA_FIELD_ID -> {
@@ -208,10 +207,16 @@ class XcadeyLightExtensionService : XcadeyExtension() {
                     GraphicFieldConfig(false, GraphicFieldConfig.Format.NONE)
                 )
             }
-            "light-mode-numeric" -> {
+            "light-mode" -> {
                 FieldValue.number(
                     if (state.isLightOn) 1.0 else 0.0,
                     NumericFieldConfig(GraphicFieldConfig.Format.NUMERIC, "", 0)
+                )
+            }
+            "light-battery" -> {
+                FieldValue.number(
+                    state.batteryPercentage.toDouble(),
+                    NumericFieldConfig(GraphicFieldConfig.Format.NUMERIC, "%", 0)
                 )
             }
             else -> null

@@ -2,24 +2,33 @@
 <xcadey-extension id="light-on-alpha" fitFile="true">
     <data-field
         id="light-status"
-        label="LightONAlpha"
-        category="Lights"
+        label="LightONAlpha Card"
         graphical="true"
-        description="Smart Light Controller for XCADEY Alpha 800"
+        description="Smart Light Controller Card"
         icon="@android:drawable/ic_menu_recent_history"
         inputs="speedMetersPerSecond"
         preview="PRIMARY"
         shareable="true" />
 
     <data-field
-        id="light-mode-numeric"
+        id="light-mode"
         label="LightONAlpha Mode"
-        category="Lights"
         unit=""
         decimals="0"
         description="Current LightONAlpha Mode"
         icon="@android:drawable/ic_menu_recent_history"
         inputs="speedMetersPerSecond"
         preview="1"
+        shareable="true" />
+
+    <data-field
+        id="light-battery"
+        label="LightONAlpha Battery"
+        unit="%"
+        decimals="0"
+        description="LightONAlpha Battery Level"
+        icon="@android:drawable/ic_menu_recent_history"
+        inputs="speedMetersPerSecond"
+        preview="100"
         shareable="true" />
 </xcadey-extension>
